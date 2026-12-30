@@ -1,0 +1,30 @@
+
+name: Extract and Build NOKTA
+
+on:
+  workflow_dispatch:
+  push:
+    paths:
+      - "*.zip"
+
+permissions:
+  contents: read
+
+jobs:
+  build:
+    runs-on: ubuntu-latest
+
+    steps:
+      - name: Download repository
+        uses: actions/checkout@v4
+
+      - name: Extract project ZIP
+        run: |
+          mkdir extracted
+          ZIP=$(find . -maxdepth 1 -name "*.zip" | head -n 1)
+          unzip -o "$ZIP" -d extracted
+          find extracted -type f
+
+      - name: Locate Android project
+        run: |
+          find extracted -name settings.gradle -o -name settings.gradle.kts
