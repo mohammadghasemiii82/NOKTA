@@ -1,5 +1,5 @@
 
-name: Build NOKTA APK
+name: Build NOKTA Android APK
 
 on:
   workflow_dispatch:
@@ -19,29 +19,39 @@ jobs:
       - name: Checkout
         uses: actions/checkout@v4
 
-      - name: Extract project
-        run: |
-          mkdir extracted
-          ZIP=$(find . -maxdepth 1 -name "*.zip" | head -n 1)
-          test -n "$ZIP"
-          unzip -o "$ZIP" -d extracted
-
-      - name: Locate project
-        run: |
-          SETTINGS=$(find extracted -name settings.gradle -o -name settings.gradle.kts | head -n 1)
-          test -n "$SETTINGS"
-          PROJECT_DIR=$(dirname "$SETTINGS")
-          echo "PROJECT_DIR=$PROJECT_DIR" >> "$GITHUB_ENV"
-          echo "Project found: $PROJECT_DIR"
-
       - name: Setup Java
         uses: actions/setup-java@v4
         with:
           distribution: temurin
           java-version: '17'
 
-      - name: Setup Android SDK
+      - name: Prepare Android SDK
         uses: android-actions/setup-android@v3
+
+      - name: Accept SDK licenses
+        run: yes | sdkmanager --licenses || true
+
+      - name: Install SDK packages
+        run: |
+          sdkmanager --install \
+            "platform-tools" \
+            "platforms;android-35" \
+            "build-tools;35.0.0"
+
+      - name: Extract project
+        run: |
+          mkdir extracted
+          ZIP=$(find . -maxdepth 1 -type f -name "*.zip" | head -n 1)
+          test -n "$ZIP"
+          unzip -o "$ZIP" -d extracted
+
+      - name: Find Android project
+        run: |
+          SETTINGS=$(find extracted -type f \( -name settings.gradle -o -name settings.gradle.kts \) | head -n 1)
+          test -n "$SETTINGS"
+          PROJECT_DIR=$(dirname "$SETTINGS")
+          echo "PROJECT_DIR=$PROJECT_DIR" >> "$GITHUB_ENV"
+          echo "Found project: $PROJECT_DIR"
 
       - name: Setup Gradle
         uses: gradle/actions/setup-gradle@v4
@@ -57,3 +67,4 @@ jobs:
           name: NOKTA-Android-APK
           path: ${{ env.PROJECT_DIR }}/app/build/outputs/apk/debug/*.apk
           if-no-files-found: error
+          retention-days: 7
